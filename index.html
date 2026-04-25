@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Apartman">
+  <title>Apartman Workout</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+      background: #0a0a0b;
+      color: #e8e8e8;
+      min-height: 100vh;
+    }
+    #app {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+
+    @keyframes fi {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pu {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    .anim-in { animation: fi .3s ease both; }
+
+    .sb {
+      width: 36px; height: 36px; border-radius: 8px;
+      border: 2px solid #333; background: transparent;
+      color: #666; font-size: 13px; cursor: pointer;
+      transition: all .2s; display: flex; align-items: center;
+      justify-content: center; font-family: 'JetBrains Mono', monospace;
+      font-weight: 500; flex-shrink: 0;
+    }
+    .sb.dn { background: #2A9D8F; border-color: #2A9D8F; color: #fff; }
+
+    .set-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 0;
+    }
+    .set-row + .set-row { border-top: 1px solid #1a1a1c; }
+    .set-input {
+      background: #0a0a0b; border: 1px solid #2a2a2e;
+      color: #fff; padding: 7px 8px; border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px; font-weight: 500;
+      width: 54px; text-align: center;
+      -moz-appearance: textfield;
+    }
+    .set-input::-webkit-outer-spin-button,
+    .set-input::-webkit-inner-spin-button {
+      -webkit-appearance: none; margin: 0;
+    }
+    .set-input:focus {
+      outline: none; border-color: #2A9D8F;
+      background: #0d1f1c;
+    }
+    .set-x { color: #555; font-size: 13px; font-family: 'JetBrains Mono', monospace; }
+    .set-prev {
+      font-size: 10px; color: #555; margin-left: auto;
+      font-family: 'JetBrains Mono', monospace;
+      white-space: nowrap;
+    }
+
+    .tb {
+      padding: 10px 20px; border-radius: 10px;
+      border: 2px solid #2A9D8F; background: transparent;
+      color: #2A9D8F; font-size: 15px; cursor: pointer;
+      font-family: 'JetBrains Mono', monospace; font-weight: 500;
+    }
+    .ta {
+      background: #2A9D8F; color: #fff;
+      animation: pu 1s infinite; font-size: 24px;
+      padding: 14px 28px;
+    }
+
+    .en {
+      cursor: pointer; border-bottom: 1px dashed #555;
+      transition: color .15s;
+    }
+    .en:hover { color: #2A9D8F; }
+
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.88); z-index: 1000;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .modal-content {
+      background: #161618; border-radius: 20px 20px 0 0;
+      padding: 0 0 32px; width: 100%; max-width: 480px;
+      max-height: 85vh; overflow-y: auto;
+    }
+    .modal-svg-wrap {
+      display: block; position: relative; width: 100%;
+      border-radius: 20px 20px 0 0; overflow: hidden;
+      background: #0d0d0e;
+      padding: 24px 0;
+    }
+    .modal-svg-wrap svg {
+      display: block; margin: 0 auto;
+      max-width: 240px; height: auto;
+    }
+    .modal-body { padding: 16px 18px 0; }
+    .modal-header {
+      display: flex; justify-content: space-between;
+      align-items: center; margin-bottom: 6px;
+    }
+    .modal-header h3 { font-size: 20px; font-weight: 700; color: #fff; }
+    .modal-close {
+      background: #222; border: none; color: #999;
+      width: 32px; height: 32px; border-radius: 10px;
+      cursor: pointer; font-size: 15px;
+    }
+    .modal-muscles {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .modal-muscle-tag {
+      padding: 3px 10px; border-radius: 20px;
+      background: #2A9D8F22; color: #2A9D8F;
+      font-size: 11px; font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .modal-section-label {
+      font-size: 11px; font-weight: 600; color: #888;
+      letter-spacing: 1px; margin-bottom: 6px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .modal-desc {
+      font-size: 14px; color: #ccc; line-height: 1.65;
+      margin-bottom: 12px;
+    }
+    .modal-tip-box {
+      background: #1a1a1c; border-radius: 10px;
+      padding: 10px 12px; border-left: 3px solid #E76F51;
+    }
+    .modal-tip-label {
+      font-size: 11px; font-weight: 600; color: #E76F51;
+      margin-bottom: 4px; font-family: 'JetBrains Mono', monospace;
+    }
+    .modal-tip-text { font-size: 13px; color: #aaa; line-height: 1.5; }
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Inline mini-svg for cards */
+    .mini-svg {
+      width: 56px; height: 56px; flex-shrink: 0;
+      background: #0d0d0e; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .mini-svg svg { width: 44px; height: 44px; }
+
+    /* Section dividers */
+    .section-title {
+      font-size: 11px; font-weight: 600; color: #666;
+      text-transform: uppercase; letter-spacing: 1.5px;
+      margin: 24px 0 10px; font-family: 'JetBrains Mono', monospace;
+    }
+    .section-title:first-child { margin-top: 0; }
+
+    .warmup-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; background: #111113;
+      border: 1px solid #1a1a1c; border-radius: 10px;
+      margin-bottom: 6px; cursor: pointer;
+    }
+    .warmup-row:hover { border-color: #2a2a2e; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script>
+    window.onerror = function(msg, url, line) {
+      document.getElementById('app').innerHTML = '<div style="color:#E63946;padding:20px;font-family:monospace">HATA: ' + msg + ' (satır: ' + line + ')</div>';
+    };
+
+    // ==================== SVG ANIMATIONS ====================
+    // Each exercise has a simple animated SVG showing the motion
+    const SVG = {
+      chinup: `<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+        <line x1="10" y1="20" x2="90" y2="20" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+        <g stroke="#2A9D8F" stroke-width="2.5" fill="none" stroke-linecap="round">
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="0,0; 0,-15; 0,0" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+            <circle cx="50" cy="42" r="6" fill="#2A9D8F"/>
+            <line x1="50" y1="48" x2="50" y2="78"/>
+            <line x1="40" y1="20" x2="50" y2="48"/>
+            <line x1="60" y1="20" x2="50" y2="48"/>
+            <line x1="50" y1="78" x2="42" y2="105"/>
+            <line x1="50" y1="78" x2="58" y2="105"/>
+          </g>
+        </g>
+        <path d="M 80 60 L 80 50 L 76 54 M 80 50 L 84 54" stroke="#2A9D8F" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.5"/>
+      </svg>`,
+
+      dips: `<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+        <line x1="15" y1="35" x2="35" y2="35" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+        <line x1="65" y1="35" x2="85" y2="35" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+        <g stroke="#E63946" stroke-width="2.5" fill="none" stroke-linecap="round">
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="0,0; 0,15; 0,0" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+            <circle cx="50" cy="30" r="6" fill="#E63946"/>
+            <line x1="50" y1="36" x2="50" y2="68"/>
+            <line x1="50" y1="36" x2="25" y2="35"/>
+            <line x1="50" y1="36" x2="75" y2="35"/>
+            <line x1="25" y1="35" x2="25" y2="55"/>
+            <line x1="75" y1="35" x2="75" y2="55"/>
+            <line x1="50" y1="68" x2="44" y2="98"/>
+            <line x1="50" y1="68" x2="56" y2="98"/>
+          </g>
+        </g>
+      </svg>`,
+
+      pikepush: `<svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+        <line x1="5" y1="92" x2="115" y2="92" stroke="#444" stroke-width="2"/>
+        <g stroke="#9F7AEA" stroke-width="2.5" fill="none" stroke-linecap="round">
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="0,0; 0,12; 0,0" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+            <circle cx="35" cy="38" r="5" fill="#9F7AEA"/>
+            <line x1="35" y1="43" x2="60" y2="25"/>
+            <line x1="60" y1="25" x2="85" y2="60"/>
+            <line x1="35" y1="43" x2="20" y2="88"/>
+            <line x1="60" y1="25" x2="50" y2="88"/>
+            <line x1="85" y1="60" x2="90" y2="88"/>
+            <line x1="60" y1="25" x2="65" y2="88"/>
+          </g>
+        </g>
+      </svg>`,
+
+      invrow: `<svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+        <line x1="60" y1="10" x2="60" y2="35" stroke="#888" stroke-width="2"/>
+        <line x1="40" y1="35" x2="80" y2="35" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+        <g stroke="#2A9D8F" stroke-width="2.5" fill="none" stroke-linecap="round">
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="0,0; 0,-10; 0,0" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+            <circle cx="42" cy="55" r="5" fill="#2A9D8F"/>
+            <line x1="47" y1="55" x2="100" y2="60"/>
+            <line x1="42" y1="50" x2="60" y2="35"/>
+            <line x1="100" y1="60" x2="115" y2="92"/>
+          </g>
+        </g>
+        <line x1="0" y1="92" x2="120" y2="92" stroke="#444" stroke-width="2"/>
+      </svg>`,
+
+      bulgarian: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <rect x="80" y="70" width="35" height="20" fill="#444" rx="2"/>
+        <line x1="0" y1="115" x2="120" y2="115" stroke="#444" stroke-width="2"/>
+        <g stroke="#E76F51" stroke-width="2.5" fill="none" stroke-linecap="round">
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="0,0; 0,15; 0,0" dur="2.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+            <circle cx="45" cy="32" r="6" fill="#E76F51"/>
+            <line x1="45" y1="38" x2="45" y2="68"/>
+            <line x1="38" y1="50" x2="20" y2="55"/>
+            <line x1="52" y1="50" x2="35" y2="60"/>
+            <line x1="45" y1="68" x2="40" y2="115"/>
+            <line x1="45" y1="68" x2="80" y2="80"/>
+          </g>
+        </g>
+      </svg>`,
+
+      hipthrust: `<svg viewBox="0 0 140 90" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="50" width="40" height="20" fill="#444" rx="2"/>
+        <line x1="0" y1="85" x2="140" y2="85" stroke="#444" stroke-width="2"/>
+        <g stroke="#E76F51" stroke-width="2.5" fill="none" stroke-linecap="round">
+          <circle cx="22" cy="48" r="5" fill="#E76F51"/>
+          <line x1="27" y1="50" x2="55" y2="50"/>
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="0,0; 0,-12; 0,0" dur="2.2s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+            <line x1="55" y1="50" x2="80" y2="50"/>
+            <line x1="80" y1="50" x2="100" y2="78"/>
+            <line x1="100" y1="78" x2="120" y2="78"/>
+          </g>
+        </g>
+      </svg>`,
+
+      pushup: `<svg viewBox="0 0 140 80" xmlns="http://www.w3.org/2000/svg">
+        <line x1="0" y1="75" x2="140" y2="75" stroke="#444" stroke-width="2"/>
+        <g stroke="#457B9D" stroke-width="2.5" fill="none" stroke-linecap="round">
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="0,0; 0,15; 0,0" dur="2s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+            <circle cx="25" cy="35" r="5" fill="#457B9D"/>
+            <line x1="30" y1="35" x2="100" y2="40"/>
+            <line x1="30" y1="40" x2="30" y2="73"/>
+            <line x1="100" y1="40" x2="125" y2="73"/>
+          </g>
+        </g>
+      </svg>`,
+
+      kneeraise: `<svg viewBox="0 0 100 130" xmlns="http://www.w3.org/2000/svg">
+        <line x1="10" y1="15" x2="90" y2="15" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+        <g stroke="#457B9D" stroke-width="2.5" fill="none" stroke-linecap="round">
+          <line x1="40" y1="15" x2="50" y2="40"/>
+          <line x1="60" y1="15" x2="50" y2="40"/>
+          <circle cx="50" cy="46" r="5" fill="#457B9D"/>
+          <line x1="50" y1="51" x2="50" y2="80"/>
+          <g>
+            <animateTransform attributeName="transform" type="rotate" values="0 50 80; -55 50 80; 0 50 80" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+            <line x1="50" y1="80" x2="42" y2="120"/>
+            <line x1="50" y1="80" x2="58" y2="120"/>
+          </g>
+        </g>
+      </svg>`,
+
+      inchworm: `<svg viewBox="0 0 160 80" xmlns="http://www.w3.org/2000/svg">
+        <line x1="0" y1="75" x2="160" y2="75" stroke="#444" stroke-width="2"/>
+        <g stroke="#888" stroke-width="2.5" fill="none" stroke-linecap="round">
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="0,0; 50,0; 0,0" dur="3s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+            <circle cx="25" cy="35" r="5" fill="#888"/>
+            <line x1="30" y1="35" x2="60" y2="40"/>
+            <line x1="30" y1="40" x2="30" y2="73"/>
+            <line x1="60" y1="40" x2="85" y2="73"/>
+          </g>
+        </g>
+      </svg>`,
+
+      scapular: `<svg viewBox="0 0 100 130" xmlns="http://www.w3.org/2000/svg">
+        <line x1="10" y1="15" x2="90" y2="15" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+        <g stroke="#888" stroke-width="2.5" fill="none" stroke-linecap="round">
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="0,0; 0,-6; 0,0" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+            <circle cx="50" cy="38" r="5" fill="#888"/>
+            <line x1="40" y1="15" x2="50" y2="38"/>
+            <line x1="60" y1="15" x2="50" y2="38"/>
+            <line x1="50" y1="44" x2="50" y2="80"/>
+            <line x1="50" y1="80" x2="42" y2="120"/>
+            <line x1="50" y1="80" x2="58" y2="120"/>
+          </g>
+        </g>
+      </svg>`,
+
+      deadhang: `<svg viewBox="0 0 100 130" xmlns="http://www.w3.org/2000/svg">
+        <line x1="10" y1="15" x2="90" y2="15" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+        <g stroke="#888" stroke-width="2.5" fill="none" stroke-linecap="round">
+          <g>
+            <animateTransform attributeName="transform" type="rotate" values="-2 50 15; 2 50 15; -2 50 15" dur="3s" repeatCount="indefinite"/>
+            <line x1="40" y1="15" x2="50" y2="40"/>
+            <line x1="60" y1="15" x2="50" y2="40"/>
+            <circle cx="50" cy="46" r="5" fill="#888"/>
+            <line x1="50" y1="51" x2="50" y2="90"/>
+            <line x1="50" y1="90" x2="42" y2="125"/>
+            <line x1="50" y1="90" x2="58" y2="125"/>
+          </g>
+        </g>
+      </svg>`,
+
+      halfdip: `<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">
+        <line x1="15" y1="40" x2="35" y2="40" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+        <line x1="65" y1="40" x2="85" y2="40" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+        <g stroke="#888" stroke-width="2.5" fill="none" stroke-linecap="round">
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="0,0; 0,8; 0,0" dur="2s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+            <circle cx="50" cy="35" r="5" fill="#888"/>
+            <line x1="50" y1="40" x2="50" y2="65"/>
+            <line x1="50" y1="40" x2="25" y2="40"/>
+            <line x1="50" y1="40" x2="75" y2="40"/>
+            <line x1="25" y1="40" x2="25" y2="55"/>
+            <line x1="75" y1="40" x2="75" y2="55"/>
+            <line x1="50" y1="65" x2="44" y2="95"/>
+            <line x1="50" y1="65" x2="56" y2="95"/>
+          </g>
+        </g>
+      </svg>`
+    };
+
+    // ==================== EXERCISE DATA ====================
+    const EX = {
+      "Chin-Up": {
+        desc: "Barfiks barına supinated tutuş (avuç içleri sana baksın). Omuz genişliğinde tut. Aktif asılı pozisyondan başla — kürek kemiklerini önce aşağı çek, sonra çenen barın üstüne çıkana kadar yukarı çek. 2 sn iniş.",
+        tip: "Sallanma. Bicep + lat birlikte çalışır. AMRAP yapıyorsan formu bozma — kaliteli tekrar > sayı.",
+        muscles: "Lat, Bicep, Üst Sırt, Ön Kol",
+        svg: SVG.chinup
+      },
+      "Dips": {
+        desc: "İki paralel destek arasında kollarınla asılı dur. Gövde dik (tricep odak) veya hafif öne eğik (göğüs odak). Dirsekleri 90°'ye kadar bük, üst kollar yere paralel olunca dur, patlayarak çık.",
+        tip: "İniş kontrollü olsun — apartman komşuları ve omzun için. Çok aşağı inme, omuz problemine davetiye.",
+        muscles: "Tricep, Göğüs, Ön Omuz",
+        svg: SVG.dips
+      },
+      "Pike Push-Up": {
+        desc: "Downward dog pozisyonu (kalçan tavanda, vücudun ters V). Eller omuz genişliğinde, kafanı ellerinin önüne doğru indir. Kafa neredeyse yere değince patlayarak çık.",
+        tip: "Ayaklar yüksekte (sandalyede) olursa zorluk artar — neredeyse handstand push-up'a yaklaşırsın. Üst trapezi sıkma, omuzu kulağa kaldırma.",
+        muscles: "Ön + Yan Omuz, Tricep, Üst Göğüs",
+        svg: SVG.pikepush
+      },
+      "Inverted Row": {
+        desc: "Düşük bara (veya iki sandalye arasındaki süpürgeye) altından tut. Ayaklar yerde, gövde mümkün olduğunca yatay. Göğsünü bara çek, kürek kemiklerini sıkıştır.",
+        tip: "Gövde ne kadar yatay, hareket o kadar zor. Apartmanda barfiks barını alçak set edebiliyorsan ideal. Yoksa masa altı klasik çözümdür.",
+        muscles: "Üst Sırt, Lat, Bicep, Arka Omuz",
+        svg: SVG.invrow
+      },
+      "Bulgarian Split Squat": {
+        desc: "Arka ayağını bir sandalye/kanepe üstüne koy (üst kısım sandalyede). Ön ayakla 45-60 cm öne adımla. Ön diz 90° olana kadar çömel, kalk. Tüm yük ön bacakta.",
+        tip: "Apartmanda hopuru azaltmak için sessiz iniş — patlayarak değil, kontrollü kalk. Dengen yoksa duvardan tut, dambıl tutmak yerine.",
+        muscles: "Quad, Glute, Hamstring, Adduktor",
+        svg: SVG.bulgarian
+      },
+      "Hip Thrust": {
+        desc: "Sırt üstü değil — üst sırt bir kanepe/sehpa kenarında, ayaklar yerde dizler 90°. Kalçanı tavana doğru it, üstte glute'u sıkıştır 2 sn, kontrollü indir.",
+        tip: "Glute Bridge'in ağabeyi. ROM çok daha geniş. Ağırlık eklemek istersen kucağına dambıl/kitap koy.",
+        muscles: "Glute (max), Hamstring, Alt Sırt",
+        svg: SVG.hipthrust
+      },
+      "Push-Up": {
+        desc: "Klasik şınav: eller omuz genişliğinde, gövden plank pozisyonunda dümdüz. Göğsün yere yaklaşana kadar in, dirsek ~45° gövdeye yakın. 2 sn iniş.",
+        tip: "Yorgun omuzla yapılıyor — sayıya değil forma odaklan. Bel çökmesin, kalça yukarı kaçmasın. Zorlanırsa son setleri dize indir.",
+        muscles: "Göğüs, Tricep, Ön Omuz, Core",
+        svg: SVG.pushup
+      },
+      "Hanging Knee Raise": {
+        desc: "Barfiks barında aktif asılı dur (omuzlar kulaktan uzak). Karını sıkarak dizleri göğse doğru çek. Sallanma — momentum kullanma.",
+        tip: "Grip dayanıklılığı + alt karın aynı anda finisher gibi çalışır. Sallanırsan ya çok ağır ya da core zayıf — daha az tekrar yap, kontrolü koru.",
+        muscles: "Alt Karın, Hip Flexor, Grip, Ön Kol",
+        svg: SVG.kneeraise
+      }
+    };
+
+    const WEX = {
+      "Inchworm Walk-Out": {
+        desc: "Ayakta dur, dizleri kilitli tutarak öne eğil ve elleri yere koy. Elleri öne yürüt — plank pozisyonuna gel. Sonra ayakları ellere yürüt, doğrul.",
+        tip: "Tek hamlede tüm vücudu ısıtır: hamstring, omuz, core. Plank'ta 1 sn dur, sonra geri yürü.",
+        focus: "Hamstring, Omuz, Core, Tüm Vücut",
+        svg: SVG.inchworm
+      },
+      "Scapular Pull-Up": {
+        desc: "Barfiks barında asılı dur, kollar düz. Kollarını bükmeden sadece kürek kemiklerini aşağı-arkaya çek (omuzları kulaktan uzaklaştır). Gevşet, tekrarla.",
+        tip: "Kol bükme — sadece scapula hareket eder. Chin-up'tan önce scapula aktivasyonu kritik.",
+        focus: "Alt Trapez, Lat, Scapular Stabilite",
+        svg: SVG.scapular
+      },
+      "Dead Hang": {
+        desc: "Barfiks barına tutun, vücudu serbest bırak. Omuzlar kulaktan uzak (aktif), nefes al ver. 15-20 sn.",
+        tip: "Grip ısınır, omurga dekomprese olur. Chin-up için ideal hazırlık.",
+        focus: "Grip, Omuz Dekompresyonu",
+        svg: SVG.deadhang
+      },
+      "Yavaş Push-Up": {
+        desc: "Klasik şınav, ama her tekrar 4-5 sn'de tamamlanacak. 2 sn in, 2 sn çık. Sadece 5 tekrar.",
+        tip: "Sinir sistemini açar, eklemleri yağlar. Performans değil prep.",
+        focus: "Göğüs, Omuz, Tricep — Aktivasyon",
+        svg: SVG.pushup
+      },
+      "Yarım Dip": {
+        desc: "Dip pozisyonunda yarım range — sadece dirsek 30-45° kırılana kadar in, geri çık. 5 tekrar yeterli.",
+        tip: "Tam dip'e geçmeden önce omuz kapsülünü ısıtır. Aşağı patlama hissi gelirse durana kadar kontrollü.",
+        focus: "Omuz Kapsülü, Tricep — Aktivasyon",
+        svg: SVG.halfdip
+      }
+    };
+
+    // ==================== WORKOUT STRUCTURE ====================
+    const WORKOUT = {
+      title: "Apartman Workout",
+      subtitle: "4 süperset • ~30-35 dk",
+      warmup: [
+        { name: "Inchworm Walk-Out", duration: "8 tekrar" },
+        { name: "Scapular Pull-Up", duration: "8 tekrar" },
+        { name: "Dead Hang", duration: "15-20 sn" },
+        { name: "Yavaş Push-Up", duration: "5 tekrar" },
+        { name: "Yarım Dip", duration: "5 tekrar" }
+      ],
+      supersets: [
+        {
+          id: "ss1",
+          label: "SÜPERSET 1",
+          subtitle: "CNS taze • En ağır iş",
+          color: "#E63946",
+          rest: "120sn",
+          moves: [
+            { name: "Chin-Up", detail: "Vertical pull, AMRAP", reps: "AMRAP", sets: 4 },
+            { name: "Dips", detail: "Vertical push, kontrollü iniş", reps: "AMRAP", sets: 4 }
+          ]
+        },
+        {
+          id: "ss2",
+          label: "SÜPERSET 2",
+          subtitle: "Omuz + horizontal pull",
+          color: "#9F7AEA",
+          rest: "90sn",
+          moves: [
+            { name: "Pike Push-Up", detail: "Omuz dominant, taze omuzla yap", reps: "8-12", sets: 3 },
+            { name: "Inverted Row", detail: "Yatay çekiş dengesi", reps: "10-15", sets: 3 }
+          ]
+        },
+        {
+          id: "ss3",
+          label: "SÜPERSET 3",
+          subtitle: "Alt vücut • Nabzı çıkar",
+          color: "#E76F51",
+          rest: "90sn",
+          moves: [
+            { name: "Bulgarian Split Squat", detail: "Her bacak ayrı sayılır", reps: "10/bacak", sets: 3 },
+            { name: "Hip Thrust", detail: "Üstte 2 sn sıkıştır", reps: "12-15", sets: 3 }
+          ]
+        },
+        {
+          id: "ss4",
+          label: "SÜPERSET 4",
+          subtitle: "Finisher • Hacim + core",
+          color: "#457B9D",
+          rest: "60sn",
+          moves: [
+            { name: "Push-Up", detail: "Yorgun omuzla form > sayı", reps: "AMRAP", sets: 3 },
+            { name: "Hanging Knee Raise", detail: "Sallanma, kontrollü", reps: "8-12", sets: 3 }
+          ]
+        }
+      ],
+      cooldown: [
+        { name: "Göğüs doorway stretch", duration: "30sn her taraf" },
+        { name: "Lat stretch (yana eğilme)", duration: "30sn her taraf" },
+        { name: "Pigeon stretch (kalça)", duration: "45sn her taraf" },
+        { name: "Child's pose", duration: "60sn" },
+        { name: "Derin nefes (4-4-6)", duration: "5 tekrar" }
+      ]
+    };
+
+    // ==================== STATE ====================
+    let setLogs = {};
+    let done = {};
+    let timerActive = false;
+    let timerLeft = 0;
+    let timerInterval = null;
+    let warmupOpen = true;
+    let cooldownOpen = false;
+
+    // ==================== STORAGE ====================
+    const storage = (() => {
+      try { localStorage.setItem('_test', '1'); localStorage.removeItem('_test'); return localStorage; }
+      catch(e) { const m = {}; return { getItem: k => m[k] || null, setItem: (k,v) => m[k] = v, removeItem: k => delete m[k] }; }
+    })();
+    function dateKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    const dkey = dateKey();
+    function loadData() {
+      try {
+        const raw = storage.getItem(`apt-done-${dkey}`);
+        if (raw) done = JSON.parse(raw);
+      } catch (e) {}
+      try {
+        const rawL = storage.getItem(`apt-sets-${dkey}`);
+        if (rawL) setLogs = JSON.parse(rawL);
+      } catch (e) {}
+    }
+    function saveData() {
+      try { storage.setItem(`apt-done-${dkey}`, JSON.stringify(done)); } catch (e) {}
+    }
+    function saveSetLogs() {
+      try { storage.setItem(`apt-sets-${dkey}`, JSON.stringify(setLogs)); } catch (e) {}
+    }
+    function getSetLog(exId, mi, si) {
+      return setLogs[`${exId}-${mi}-${si}`] || null;
+    }
+    function setSetLog(exId, mi, si, kg, reps) {
+      const key = `${exId}-${mi}-${si}`;
+      if ((kg === '' || kg == null) && (reps === '' || reps == null)) {
+        delete setLogs[key];
+      } else {
+        setLogs[key] = {
+          kg: kg === '' || kg == null ? null : parseFloat(kg),
+          reps: reps === '' || reps == null ? null : parseInt(reps, 10)
+        };
+      }
+      saveSetLogs();
+    }
+    function getPriorSetLog(exId, mi, si) {
+      const key = `${exId}-${mi}-${si}`;
+      const now = new Date();
+      for (let i = 1; i <= 14; i++) {
+        const d = new Date(now);
+        d.setDate(d.getDate() - i);
+        const dk = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        try {
+          const raw = storage.getItem(`apt-sets-${dk}`);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          if (parsed[key]) return { ...parsed[key], daysAgo: i };
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    // ==================== HELPERS ====================
+    function esc(str) {
+      if (str == null) return '';
+      const div = document.createElement('div');
+      div.textContent = String(str);
+      return div.innerHTML;
+    }
+    function chk(id, mi, si) { return !!done[`${id}-${mi}-${si}`]; }
+    function commitActiveInput() {
+      const el = document.activeElement;
+      if (el && el.classList && el.classList.contains('set-input')) el.blur();
+    }
+    function tog(id, mi, si) {
+      commitActiveInput();
+      const k = `${id}-${mi}-${si}`;
+      done[k] = !done[k];
+      saveData();
+      render();
+    }
+    function totalProgress() {
+      let t = 0, c = 0;
+      WORKOUT.supersets.forEach(ss => {
+        ss.moves.forEach((m, mi) => {
+          for (let s = 0; s < m.sets; s++) {
+            t++;
+            if (done[`${ss.id}-${mi}-${s}`]) c++;
+          }
+        });
+      });
+      return t ? Math.round(c / t * 100) : 0;
+    }
+
+    // ==================== TIMER ====================
+    let audioCtx = null;
+    function beep() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        [0, 0.18].forEach(offset => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.connect(g); g.connect(audioCtx.destination);
+          o.type = 'sine'; o.frequency.value = 880;
+          const t = audioCtx.currentTime + offset;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.25, t + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+          o.start(t); o.stop(t + 0.15);
+        });
+      } catch (e) {}
+    }
+    function startTimer(duration) {
+      timerActive = true;
+      timerLeft = duration || 60;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (e) {}
+      render();
+      timerInterval = setInterval(() => {
+        timerLeft--;
+        if (timerLeft <= 0) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          timerActive = false;
+          if (navigator.vibrate) try { navigator.vibrate([220, 120, 220, 120, 420]); } catch(e) {}
+          beep();
+          render();
+        } else {
+          updateTimerOnly();
+        }
+      }, 1000);
+    }
+    function stopTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerActive = false;
+      timerLeft = 0;
+      render();
+    }
+    function updateTimerOnly() {
+      const btn = document.getElementById('timer-btn');
+      if (btn) btn.textContent = `${timerLeft}s`;
+    }
+
+    // ==================== MODAL ====================
+    let escHandler = null;
+    function closeModal(overlay) {
+      overlay.remove();
+      document.body.style.overflow = '';
+      if (escHandler) {
+        document.removeEventListener('keydown', escHandler);
+        escHandler = null;
+      }
+    }
+    function openModal(name) {
+      const info = EX[name] || WEX[name];
+      if (!info) return;
+      const isWarmup = !!WEX[name] && !EX[name];
+      const tagText = isWarmup ? (info.focus || '') : (info.muscles || '');
+      const tags = tagText ? tagText.split(', ') : [];
+
+      const overlay = document.createElement('div');
+      overlay.className = 'modal-overlay';
+      overlay.onclick = () => closeModal(overlay);
+
+      overlay.innerHTML = `
+        <div class="modal-content anim-in" onclick="event.stopPropagation()">
+          <div class="modal-svg-wrap">
+            ${info.svg || '<div style="height:160px;display:flex;align-items:center;justify-content:center;color:#555">—</div>'}
+          </div>
+          <div class="modal-body">
+            <div class="modal-header">
+              <h3>${esc(name)}</h3>
+              <button class="modal-close" id="modal-close-btn">✕</button>
+            </div>
+            ${tags.length ? `<div class="modal-muscles">
+              ${tags.map(m => `<span class="modal-muscle-tag">${esc(m)}</span>`).join('')}
+            </div>` : ''}
+            <div>
+              <div class="modal-section-label">NASIL YAPILIR</div>
+              <p class="modal-desc">${esc(info.desc)}</p>
+            </div>
+            <div class="modal-tip-box">
+              <div class="modal-tip-label">İPUCU</div>
+              <p class="modal-tip-text">${esc(info.tip)}</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.body.appendChild(overlay);
+      document.body.style.overflow = 'hidden';
+      overlay.querySelector('#modal-close-btn').onclick = () => closeModal(overlay);
+      escHandler = (ev) => { if (ev.key === 'Escape') closeModal(overlay); };
+      document.addEventListener('keydown', escHandler);
+    }
+
+    // ==================== SET INPUT HANDLERS ====================
+    function onSetInput(exId, mi, si) {
+      const root = document.getElementById(`setrow-${exId}-${mi}-${si}`);
+      if (!root) return;
+      const kg = root.querySelector('.set-kg').value;
+      const reps = root.querySelector('.set-reps').value;
+      setSetLog(exId, mi, si, kg, reps);
+    }
+    function onSetKeydown(ev, exId, mi, si, field) {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        const root = document.getElementById(`setrow-${exId}-${mi}-${si}`);
+        if (!root) return;
+        if (field === 'kg') {
+          root.querySelector('.set-reps').focus();
+        } else {
+          ev.target.blur();
+          if (!chk(exId, mi, si)) tog(exId, mi, si);
+        }
+      }
+    }
+
+    function toggleWarmup() { warmupOpen = !warmupOpen; render(); }
+    function toggleCooldown() { cooldownOpen = !cooldownOpen; render(); }
+
+    function resetWorkout() {
+      if (!confirm('Bugünün setlerini sıfırla?')) return;
+      done = {}; setLogs = {};
+      saveData(); saveSetLogs();
+      render();
+    }
+
+    // ==================== RENDER ====================
+    function render() {
+      const app = document.getElementById('app');
+      const pct = totalProgress();
+
+      // Warmup section
+      const warmupHTML = `
+        <div onclick="toggleWarmup()" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:12px 14px;background:#111113;border:1px solid #1a1a1c;border-radius:10px;margin-bottom:${warmupOpen ? '8px' : '12px'}">
+          <div>
+            <span class="mono" style="font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1.5px">ISINMA</span>
+            <div style="font-size:14px;color:#bbb;margin-top:2px">3-4 dk</div>
+          </div>
+          <span style="color:#666;font-size:18px;transform:rotate(${warmupOpen ? '90' : '0'}deg);transition:transform .2s">▸</span>
+        </div>
+        ${warmupOpen ? `<div style="margin-bottom:12px">${WORKOUT.warmup.map(w => {
+          const info = WEX[w.name];
+          return `<div class="warmup-row" onclick="openModal('${w.name.replace(/'/g, "\\'")}')">
+            <div class="mini-svg">${info && info.svg ? info.svg : ''}</div>
+            <div style="flex:1">
+              <div style="font-size:14px;font-weight:500">${esc(w.name)} <span style="color:#666;font-size:11px">ⓘ</span></div>
+              ${info && info.focus ? `<div style="font-size:11px;color:#666;margin-top:2px">${esc(info.focus)}</div>` : ''}
+            </div>
+            <span class="mono" style="font-size:12px;color:#2A9D8F">${esc(w.duration)}</span>
+          </div>`;
+        }).join('')}</div>` : ''}
+      `;
+
+      // Superset cards
+      const supersetsHTML = WORKOUT.supersets.map((ss, ssi) => {
+        const movesHTML = ss.moves.map((m, mi) => {
+          const info = EX[m.name];
+          const setRows = Array.from({length: m.sets}).map((_, si) => {
+            const isDone = chk(ss.id, mi, si);
+            const cur = getSetLog(ss.id, mi, si);
+            const prior = cur ? null : getPriorSetLog(ss.id, mi, si);
+            const curKg = cur && cur.kg != null ? cur.kg : '';
+            const curReps = cur && cur.reps != null ? cur.reps : '';
+            const priorHint = prior
+              ? `son: ${prior.kg != null ? prior.kg + 'kg × ' : ''}${prior.reps != null ? prior.reps : ''}`
+              : '';
+            return `
+              <div class="set-row" id="setrow-${ss.id}-${mi}-${si}">
+                <button class="sb ${isDone ? 'dn' : ''}" onclick="tog('${ss.id}',${mi},${si})">${isDone ? '✓' : si + 1}</button>
+                <input type="number" step="0.5" inputmode="decimal" class="set-input set-kg"
+                  placeholder="kg" value="${esc(curKg)}"
+                  onblur="onSetInput('${ss.id}',${mi},${si})"
+                  onkeydown="onSetKeydown(event,'${ss.id}',${mi},${si},'kg')">
+                <span class="set-x">×</span>
+                <input type="number" inputmode="numeric" class="set-input set-reps"
+                  placeholder="rep" value="${esc(curReps)}"
+                  onblur="onSetInput('${ss.id}',${mi},${si})"
+                  onkeydown="onSetKeydown(event,'${ss.id}',${mi},${si},'reps')">
+                ${priorHint ? `<span class="set-prev">${esc(priorHint)}</span>` : ''}
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div style="margin-bottom:${mi < ss.moves.length - 1 ? 16 : 0}px">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;gap:10px">
+                <div class="mini-svg">${info && info.svg ? info.svg : ''}</div>
+                <div style="flex:1">
+                  <span class="en" style="font-size:15px;font-weight:600" onclick="openModal('${m.name.replace(/'/g, "\\'")}')">${esc(m.name)} <span style="color:#666;font-size:11px">ⓘ</span></span>
+                  <div style="font-size:12px;color:#777;margin-top:2px">${esc(m.detail)}</div>
+                  ${info && info.muscles ? `<div style="font-size:11px;color:#555;margin-top:3px">💪 ${esc(info.muscles)}</div>` : ''}
+                </div>
+                <span class="mono" style="font-size:12px;color:#999;white-space:nowrap">${esc(m.reps)}×${m.sets}</span>
+              </div>
+              ${setRows}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="anim-in" style="animation-delay:${ssi * 0.06}s;background:#111113;border:1px solid #1a1a1c;border-radius:12px;padding:14px;margin-bottom:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+              <div>
+                <span class="mono" style="display:inline-block;padding:2px 10px;border-radius:6px;background:${ss.color}22;color:${ss.color};font-size:11px;font-weight:600;letter-spacing:1px">${ss.label}</span>
+                <div style="font-size:13px;color:#888;margin-top:4px">${esc(ss.subtitle)}</div>
+              </div>
+              <span class="mono" style="font-size:11px;color:#666">dinlen: ${esc(ss.rest)}</span>
+            </div>
+            ${movesHTML}
+          </div>
+        `;
+      }).join('');
+
+      // Cooldown
+      const cooldownHTML = `
+        <div onclick="toggleCooldown()" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:12px 14px;background:#111113;border:1px solid #1a1a1c;border-radius:10px;margin-bottom:${cooldownOpen ? '8px' : '12px'}">
+          <div>
+            <span class="mono" style="font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1.5px">SOĞUMA</span>
+            <div style="font-size:14px;color:#bbb;margin-top:2px">~4-5 dk • Statik stretch</div>
+          </div>
+          <span style="color:#666;font-size:18px;transform:rotate(${cooldownOpen ? '90' : '0'}deg);transition:transform .2s">▸</span>
+        </div>
+        ${cooldownOpen ? `<div style="margin-bottom:12px">${WORKOUT.cooldown.map(c => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#111113;border:1px solid #1a1a1c;border-radius:10px;margin-bottom:6px">
+            <span style="font-size:14px">${esc(c.name)}</span>
+            <span class="mono" style="font-size:12px;color:#2A9D8F">${esc(c.duration)}</span>
+          </div>
+        `).join('')}</div>` : ''}
+      `;
+
+      // Timer
+      const timerHTML = timerActive
+        ? `<button id="timer-btn" class="tb ta" onclick="stopTimer()">${timerLeft}s</button>`
+        : `<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+            <button class="tb" onclick="startTimer(60)" style="padding:10px 14px;font-size:14px">60s</button>
+            <button class="tb" onclick="startTimer(90)" style="padding:10px 14px;font-size:14px;border-color:#E76F51;color:#E76F51">90s</button>
+            <button class="tb" onclick="startTimer(120)" style="padding:10px 14px;font-size:14px;border-color:#E63946;color:#E63946">2 dk</button>
+          </div>`;
+
+      app.innerHTML = `
+        <div class="anim-in" style="padding:16px 16px 80px">
+          <div style="margin-bottom:18px">
+            <span class="mono" style="font-size:11px;font-weight:600;color:#2A9D8F;text-transform:uppercase;letter-spacing:1.5px">${esc(WORKOUT.subtitle)}</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+              <h1 style="font-size:24px;font-weight:700">${esc(WORKOUT.title)}</h1>
+              <div class="mono" style="font-size:22px;font-weight:700;color:${pct === 100 ? '#2A9D8F' : '#666'}">${pct}%</div>
+            </div>
+            <div style="height:3px;background:#1a1a1c;border-radius:2px;overflow:hidden;margin-top:8px">
+              <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#2A9D8F,#2A9D8Faa);border-radius:2px;transition:width .5s ease"></div>
+            </div>
+          </div>
+
+          ${warmupHTML}
+
+          <div class="section-title">Antrenman</div>
+          ${supersetsHTML}
+
+          <div style="display:flex;justify-content:center;margin:18px 0 14px">${timerHTML}</div>
+          <p class="mono" style="text-align:center;font-size:11px;color:#555;margin-bottom:18px">60s superset • 90s orta • 120s ağır compound</p>
+
+          ${cooldownHTML}
+
+          <div style="display:flex;justify-content:center;margin-top:24px">
+            <button onclick="resetWorkout()" style="background:transparent;border:1px solid #333;color:#666;padding:8px 16px;border-radius:8px;font-size:12px;cursor:pointer;font-family:'JetBrains Mono',monospace">↺ bugünü sıfırla</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== INIT ====================
+    loadData();
+    render();
+
+    // ==================== SERVICE WORKER ====================
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+
+    // Keep screen awake
+    let wakeLock = null;
+    async function requestWakeLock() {
+      try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (wakeLock !== null && document.visibilityState === 'visible') requestWakeLock();
+    });
+  </script>
+</body>
+</html>
